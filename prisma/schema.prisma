@@ -1,0 +1,129 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  EMPLOYER
+  JOB_SEEKER
+}
+
+enum JobType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERNSHIP
+  REMOTE
+}
+
+enum ApplicationStatus {
+  PENDING
+  REVIEWED
+  SHORTLISTED
+  REJECTED
+  ACCEPTED
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  password      String
+  role          Role     @default(JOB_SEEKER)
+  firstName     String
+  lastName      String
+  phone         String?
+  isActive      Boolean  @default(true)
+  isVerified    Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  profile       Profile?
+  jobs          Job[]
+  applications  Application[]
+
+  @@map("users")
+}
+
+model Profile {
+  id            String   @id @default(uuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  bio           String?
+  skills        String[]
+  experience    Int?     // years of experience
+  education     String?
+  resumeUrl     String?
+  profileImage  String?
+  location      String?
+  website       String?
+  linkedin      String?
+  github        String?
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("profiles")
+}
+
+model Job {
+  id            String   @id @default(uuid())
+  title         String
+  description   String
+  requirements  String[]
+  responsibilities String[]
+  
+  jobType       JobType
+  location      String
+  salary        String?
+  experience    String?  // e.g., "2-5 years"
+  
+  companyName   String
+  companyLogo   String?
+  companyWebsite String?
+  
+  isActive      Boolean  @default(true)
+  views         Int      @default(0)
+  
+  employerId    String
+  employer      User     @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  
+  applications  Application[]
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  expiresAt     DateTime?
+
+  @@index([employerId])
+  @@index([jobType])
+  @@index([isActive])
+  @@map("jobs")
+}
+
+model Application {
+  id            String   @id @default(uuid())
+  
+  jobId         String
+  job           Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  
+  applicantId   String
+  applicant     User     @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+  
+  coverLetter   String?
+  resumeUrl     String?
+  status        ApplicationStatus @default(PENDING)
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([jobId, applicantId])
+  @@index([jobId])
+  @@index([applicantId])
+  @@index([status])
+  @@map("applications")
+}

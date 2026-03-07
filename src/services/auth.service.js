@@ -7,22 +7,38 @@ const prisma = new PrismaClient();
 
 class AuthService {
     async register(data) {
-        const { email, password, role, firstName, lastName, phone } = data;
+        const { email, password, role, fullName, firstName, lastName, phone } = data;
 
+        // Check if user already exists
         const existingUser = await prisma.user.findUnique({ where: { email } });
         if (existingUser) {
             throw new AppError('Email already registered', 400);
         }
 
+        // Hash password
         const hashedPassword = await bcrypt.hash(password, 12);
 
+        // Parse fullName into firstName and lastName if provided
+        let first = firstName;
+        let last = lastName;
+
+        if (fullName && !firstName && !lastName) {
+            const nameParts = fullName.trim().split(/\s+/);
+            first = nameParts[0];
+            last = nameParts.slice(1).join(' ') || nameParts[0];
+        }
+
+        // Normalize role to uppercase
+        const normalizedRole = role ? role.toUpperCase() : 'JOB_SEEKER';
+
+        // Create user with profile
         const user = await prisma.user.create({
             data: {
                 email,
                 password: hashedPassword,
-                role,
-                firstName,
-                lastName,
+                role: normalizedRole,
+                firstName: first,
+                lastName: last,
                 phone,
                 profile: {
                     create: {}
